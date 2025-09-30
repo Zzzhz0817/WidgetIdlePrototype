@@ -20,24 +20,41 @@ try {
 
 let counterWindow = null;
 let storeWindow = null;
+let clockWindow = null;
+let moonPhaseWindow = null;
+let pomodoroWindow = null;
 let currentWidgets = 0; // 全局 Widgets 计数
+
+// 组件解锁状态 - 根据配置初始化
+let unlockedComponents = {};
+for (const [widgetId, widgetConfig] of Object.entries(balanceConfig.widgets)) {
+  unlockedComponents[widgetId] = widgetConfig.isUnlockedByDefault || false;
+}
+
+// 计算升级价格和产出的数学公式
+function calculateUpgradeValue(widgetId, level) {
+  const widgetConfig = balanceConfig.widgets[widgetId];
+  const upgrades = widgetConfig.upgrades;
+  return upgrades.baseValue * Math.pow(upgrades.valueMultiplier, level - 1);
+}
+
+function calculateUpgradeCost(widgetId, level) {
+  const widgetConfig = balanceConfig.widgets[widgetId];
+  const upgrades = widgetConfig.upgrades;
+  return Math.ceil(upgrades.baseCost * Math.pow(upgrades.costMultiplier, level - 1));
+}
 
 // 根据 balanceConfig 构造初始升级状态
 function buildInitialUpgradeStates() {
   const result = {};
-  for (const key of Object.keys(balanceConfig)) {
-    const cfg = balanceConfig[key];
-    const levelEntry = cfg.levels.find(l => l.level === 1) || cfg.levels[0];
-    const nextLevelEntry = cfg.levels.find(l => l.level === 2) || cfg.levels[1];
-    result[key] = {
-      level: 1,
-      value: levelEntry ? levelEntry.value : 0,
-      nextCost: levelEntry ? levelEntry.cost : null,
-      maxLevel: cfg.maxLevel || (cfg.levels ? cfg.levels.length : 1)
-    };
-    // 若 level 1 的 cost 表示购买到 2 级的费用；若为空则视为满级无法升级
-    if (typeof result[key].nextCost === 'undefined') {
-      result[key].nextCost = nextLevelEntry ? nextLevelEntry.cost : null;
+  for (const [widgetId, widgetConfig] of Object.entries(balanceConfig.widgets)) {
+    const upgrades = widgetConfig.upgrades;
+    if (upgrades && upgrades.baseValue !== undefined) {
+      result[widgetId] = {
+        level: 1,
+        value: calculateUpgradeValue(widgetId, 1),
+        nextCost: calculateUpgradeCost(widgetId, 2) // 下一级（第2级）的费用
+      };
     }
   }
   return result;
@@ -45,10 +62,10 @@ function buildInitialUpgradeStates() {
 
 let upgradeStates = buildInitialUpgradeStates();
 
-let pomodoroWindow = null;
-
 function createClockWindow () {
-  const mainWindow = new BrowserWindow({
+  if (clockWindow) return;
+  
+  clockWindow = new BrowserWindow({
     width: 250, // 调整宽度以适应新样式
     height: 120, // 调整高度以适应新样式
     frame: false, // 无边框
@@ -61,10 +78,14 @@ function createClockWindow () {
     }
   });
 
-  mainWindow.loadFile('index.html');
+  clockWindow.loadFile('index.html');
+  
+  clockWindow.on('closed', () => {
+    clockWindow = null;
+  });
 
   // Open the DevTools.
-  // mainWindow.webContents.openDevTools();
+  // clockWindow.webContents.openDevTools();
 }
 
 function createCounterWindow() {
@@ -87,7 +108,9 @@ function createCounterWindow() {
 }
 
 function createMoonPhaseWindow() {
-  const moonPhaseWindow = new BrowserWindow({
+  if (moonPhaseWindow) return;
+  
+  moonPhaseWindow = new BrowserWindow({
     width: 150, // 月相窗口的宽度
     height: 150, // 月相窗口的高度
     frame: false,
@@ -103,6 +126,10 @@ function createMoonPhaseWindow() {
   });
 
   moonPhaseWindow.loadFile('moonphase.html');
+  
+  moonPhaseWindow.on('closed', () => {
+    moonPhaseWindow = null;
+  });
 }
 
 function createStoreWindow() {
@@ -134,6 +161,8 @@ function createStoreWindow() {
 }
 
 function createPomodoroWindow() {
+  if (pomodoroWindow) return;
+  
   pomodoroWindow = new BrowserWindow({
     width: 200, // 番茄钟窗口的宽度
     height: 250, // 番茄钟窗口的高度
@@ -177,6 +206,8 @@ ipcMain.on('open-store', () => {
 ipcMain.on('get-upgrade-status', (event) => {
   event.sender.send('upgrade-status', upgradeStates);
   event.sender.send('update-total-widgets', currentWidgets); // 发送当前 widgets 数量给商店
+  event.sender.send('unlock-status', unlockedComponents); // 发送解锁状态
+  event.sender.send('widget-config', balanceConfig.widgets); // 发送widget配置
 });
 
 // IPC 处理程序，用于处理商店购买升级请求
@@ -185,22 +216,14 @@ ipcMain.on('buy-upgrade', (event, type) => {
 
   const upgrade = upgradeStates[type];
 
-  // 已满级或无下一级费用
-  if (upgrade.level >= upgrade.maxLevel || upgrade.nextCost == null) {
-    return;
-  }
-
   if (currentWidgets >= upgrade.nextCost) {
     currentWidgets -= upgrade.nextCost; // 扣除 Widgets
 
     // 进入下一级
-    const cfg = balanceConfig[type];
     const nextLevel = upgrade.level + 1;
-    const nextEntry = cfg.levels.find(l => l.level === nextLevel);
     upgrade.level = nextLevel;
-    upgrade.value = nextEntry ? nextEntry.value : upgrade.value;
-    const afterNextEntry = cfg.levels.find(l => l.level === nextLevel + 1);
-    upgrade.nextCost = afterNextEntry ? afterNextEntry.cost : null;
+    upgrade.value = calculateUpgradeValue(type, nextLevel);
+    upgrade.nextCost = calculateUpgradeCost(type, nextLevel + 1);
 
     // 通知商店页面更新显示和总 Widgets 数量
     if (storeWindow) {
@@ -217,6 +240,38 @@ ipcMain.on('buy-upgrade', (event, type) => {
     BrowserWindow.getAllWindows().forEach(win => {
       win.webContents.send('update-upgrade-values', upgradeStates);
     });
+  } else {
+    // 通知商店 Widgets 不足
+    if (storeWindow) {
+      storeWindow.webContents.send('insufficient-widgets');
+    }
+  }
+});
+
+// IPC 处理程序，用于购买组件解锁
+ipcMain.on('buy-unlock', (event, componentType) => {
+  if (!balanceConfig.widgets[componentType] || unlockedComponents[componentType]) return;
+
+  const widgetConfig = balanceConfig.widgets[componentType];
+  
+  if (currentWidgets >= widgetConfig.unlockPrice) {
+    currentWidgets -= widgetConfig.unlockPrice;
+    unlockedComponents[componentType] = true;
+
+    // 创建对应的窗口
+    if (componentType === 'clock') {
+      createClockWindow();
+    } else if (componentType === 'moon') {
+      createMoonPhaseWindow();
+    } else if (componentType === 'pomodoro') {
+      createPomodoroWindow();
+    }
+
+    // 通知商店更新
+    if (storeWindow) {
+      storeWindow.webContents.send('unlock-status', unlockedComponents);
+      storeWindow.webContents.send('update-total-widgets', currentWidgets);
+    }
   } else {
     // 通知商店 Widgets 不足
     if (storeWindow) {
@@ -283,14 +338,12 @@ ipcMain.on('pomodoro-request-reward', () => {
 });
 
 app.whenReady().then(() => {
-  createClockWindow();
+  // 只创建计数器窗口，其他组件需要解锁
   createCounterWindow();
-  createMoonPhaseWindow();
-  createPomodoroWindow(); // 创建番茄钟窗口
   // createStoreWindow(); // 暂时不自动打开商店，通过按钮打开
 
   app.on('activate', function () {
-    if (BrowserWindow.getAllWindows().length === 0) createClockWindow();
+    if (BrowserWindow.getAllWindows().length === 0) createCounterWindow();
   });
 });
 

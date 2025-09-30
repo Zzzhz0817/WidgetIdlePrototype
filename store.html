@@ -76,6 +76,11 @@
 <body>
     <h1>Store</h1>
 
+    <div class="upgrade-section" id="unlock-section">
+        <h2>Unlock Components</h2>
+        <div id="unlock-items"></div>
+    </div>
+
     <div class="upgrade-section">
         <h2>Counter Click Upgrade</h2>
         <div class="upgrade-item">
@@ -87,43 +92,14 @@
         </div>
     </div>
 
-    <div class="upgrade-section">
-        <h2>Clock Output Upgrade</h2>
-        <div class="upgrade-item">
-            <div class="upgrade-info">
-                <p>Level: <strong id="clock-level">1</strong></p>
-                <p>Widgets per Second: <span id="clock-value">1</span></p>
-            </div>
-            <button class="upgrade-button" id="upgrade-clock">Upgrade (<span id="clock-cost">20</span> Widgets)</button>
-        </div>
-    </div>
-
-    <div class="upgrade-section">
-        <h2>Moon Phase Output Upgrade</h2>
-        <div class="upgrade-item">
-            <div class="upgrade-info">
-                <p>Level: <strong id="moon-level">1</strong></p>
-                <p>Widgets per 0.1 Second: <span id="moon-value">0.1</span></p>
-            </div>
-            <button class="upgrade-button" id="upgrade-moon">Upgrade (<span id="moon-cost">30</span> Widgets)</button>
-        </div>
-    </div>
-
-    <div class="upgrade-section">
-        <h2>Pomodoro Output Upgrade</h2>
-        <div class="upgrade-item">
-            <div class="upgrade-info">
-                <p>Level: <strong id="pomodoro-level">1</strong></p>
-                <p>Widgets per Second (Focus): <span id="pomodoro-value">0.5</span></p>
-            </div>
-            <button class="upgrade-button" id="upgrade-pomodoro">Upgrade (<span id="pomodoro-cost">40</span> Widgets)</button>
-        </div>
-    </div>
+    <div id="upgrade-sections"></div>
 
     <script>
         const { ipcRenderer } = require('electron');
         let currentWidgets = 0;
         let upgradeStates = {};
+        let unlockedComponents = {};
+        let widgetConfig = {};
 
         // 获取所有升级按钮
         const upgradeClickButton = document.getElementById('upgrade-click');
@@ -133,32 +109,96 @@
 
         function setCostAndDisable(button, costSpanId, state) {
             const costSpan = document.getElementById(costSpanId);
-            if (state.nextCost == null || state.level >= state.maxLevel) {
-                costSpan.innerText = 'MAX';
-                button.disabled = true;
-            } else {
-                costSpan.innerText = state.nextCost;
-                button.disabled = currentWidgets < state.nextCost;
+            costSpan.innerText = state.nextCost;
+            button.disabled = currentWidgets < state.nextCost;
+        }
+
+        function updateUnlockUI() {
+            const unlockItemsContainer = document.getElementById('unlock-items');
+            unlockItemsContainer.innerHTML = '';
+
+            for (const [widgetId, config] of Object.entries(widgetConfig)) {
+                const isUnlocked = unlockedComponents[widgetId];
+                
+                // 跳过默认解锁的组件（如click）
+                if (config.isUnlockedByDefault) {
+                    continue;
+                }
+                
+                // 只显示已解锁的组件或玩家有足够Widgets的组件
+                if (!isUnlocked && currentWidgets < config.unlockPrice) {
+                    continue;
+                }
+                
+                const unlockItem = document.createElement('div');
+                unlockItem.className = 'upgrade-item';
+                
+                unlockItem.innerHTML = `
+                    <div class="upgrade-info">
+                        <p><strong>${config.name}</strong></p>
+                        <p>Status: ${isUnlocked ? 'Unlocked' : 'Locked'}</p>
+                    </div>
+                    <button class="upgrade-button" id="unlock-${widgetId}" 
+                            ${isUnlocked ? 'disabled' : ''}>
+                        ${isUnlocked ? 'Unlocked' : `Unlock (${config.unlockPrice} Widgets)`}
+                    </button>
+                `;
+                
+                unlockItemsContainer.appendChild(unlockItem);
+                
+                // 添加点击事件
+                if (!isUnlocked) {
+                    const button = unlockItem.querySelector(`#unlock-${widgetId}`);
+                    button.addEventListener('click', () => {
+                        ipcRenderer.send('buy-unlock', widgetId);
+                    });
+                }
+            }
+        }
+
+        function updateUpgradeSections() {
+            const upgradeSectionsContainer = document.getElementById('upgrade-sections');
+            upgradeSectionsContainer.innerHTML = '';
+
+            // 只显示已解锁组件的升级选项
+            for (const [widgetId, config] of Object.entries(widgetConfig)) {
+                if (unlockedComponents[widgetId] && upgradeStates[widgetId]) {
+                    const upgradeSection = document.createElement('div');
+                    upgradeSection.className = 'upgrade-section';
+                    
+                    upgradeSection.innerHTML = `
+                        <h2>${config.name} Upgrade</h2>
+                        <div class="upgrade-item">
+                            <div class="upgrade-info">
+                                <p>Level: <strong id="${widgetId}-level">${upgradeStates[widgetId].level}</strong></p>
+                                <p>${config.description}: <span id="${widgetId}-value">${upgradeStates[widgetId].value}</span></p>
+                            </div>
+                            <button class="upgrade-button" id="upgrade-${widgetId}">Upgrade (<span id="${widgetId}-cost">${upgradeStates[widgetId].nextCost}</span> Widgets)</button>
+                        </div>
+                    `;
+                    
+                    upgradeSectionsContainer.appendChild(upgradeSection);
+                    
+                    // 添加点击事件
+                    const button = upgradeSection.querySelector(`#upgrade-${widgetId}`);
+                    button.addEventListener('click', () => {
+                        ipcRenderer.send('buy-upgrade', widgetId);
+                    });
+                }
             }
         }
 
         function updateStoreUI() {
+            // 更新解锁UI
+            updateUnlockUI();
+
+            // 更新升级区域
+            updateUpgradeSections();
+
+            // 点击升级始终可用
             document.getElementById('click-level').innerText = upgradeStates.click.level;
             document.getElementById('click-value').innerText = upgradeStates.click.value;
             setCostAndDisable(upgradeClickButton, 'click-cost', upgradeStates.click);
-
-            document.getElementById('clock-level').innerText = upgradeStates.clock.level;
-            document.getElementById('clock-value').innerText = upgradeStates.clock.value;
-            setCostAndDisable(upgradeClockButton, 'clock-cost', upgradeStates.clock);
-
-            document.getElementById('moon-level').innerText = upgradeStates.moon.level;
-            document.getElementById('moon-value').innerText = upgradeStates.moon.value;
-            setCostAndDisable(upgradeMoonButton, 'moon-cost', upgradeStates.moon);
-
-            // 更新番茄钟升级信息
-            document.getElementById('pomodoro-level').innerText = upgradeStates.pomodoro.level;
-            document.getElementById('pomodoro-value').innerText = upgradeStates.pomodoro.value;
-            setCostAndDisable(upgradePomodoroButton, 'pomodoro-cost', upgradeStates.pomodoro);
         }
 
         // 请求初始升级状态和 Widgets 数量
@@ -175,26 +215,23 @@
             updateStoreUI();
         });
 
+        ipcRenderer.on('unlock-status', (event, status) => {
+            unlockedComponents = status;
+            updateStoreUI();
+        });
+
+        ipcRenderer.on('widget-config', (event, config) => {
+            widgetConfig = config;
+            updateStoreUI();
+        });
+
         ipcRenderer.on('insufficient-widgets', () => {
             alert('Insufficient Widgets to purchase this upgrade!'); // 翻译提示信息
         });
 
-        // 升级按钮点击事件
+        // 升级按钮点击事件（只有点击升级是静态的）
         upgradeClickButton.addEventListener('click', () => {
             ipcRenderer.send('buy-upgrade', 'click');
-        });
-
-        upgradeClockButton.addEventListener('click', () => {
-            ipcRenderer.send('buy-upgrade', 'clock');
-        });
-
-        upgradeMoonButton.addEventListener('click', () => {
-            ipcRenderer.send('buy-upgrade', 'moon');
-        });
-
-        // 番茄钟升级按钮点击事件
-        upgradePomodoroButton.addEventListener('click', () => {
-            ipcRenderer.send('buy-upgrade', 'pomodoro');
         });
     </script>
 </body>

@@ -1,63 +1,53 @@
 {
-  "click": {
-    "maxLevel": 10,
-    "levels": [
-      { "level": 1,  "value": 1,    "cost": 10 },
-      { "level": 2,  "value": 2,    "cost": 15 },
-      { "level": 3,  "value": 3,    "cost": 23 },
-      { "level": 4,  "value": 5,    "cost": 35 },
-      { "level": 5,  "value": 8,    "cost": 53 },
-      { "level": 6,  "value": 12,   "cost": 80 },
-      { "level": 7,  "value": 18,   "cost": 120 },
-      { "level": 8,  "value": 27,   "cost": 180 },
-      { "level": 9,  "value": 40,   "cost": 270 },
-      { "level": 10, "value": 60,   "cost": null }
-    ]
-  },
-  "clock": {
-    "maxLevel": 10,
-    "levels": [
-      { "level": 1,  "value": 1,     "cost": 20 },
-      { "level": 2,  "value": 1.5,   "cost": 30 },
-      { "level": 3,  "value": 2.3,   "cost": 45 },
-      { "level": 4,  "value": 3.5,   "cost": 68 },
-      { "level": 5,  "value": 5.3,   "cost": 102 },
-      { "level": 6,  "value": 8,     "cost": 153 },
-      { "level": 7,  "value": 12,    "cost": 230 },
-      { "level": 8,  "value": 18,    "cost": 345 },
-      { "level": 9,  "value": 27,    "cost": 520 },
-      { "level": 10, "value": 40,    "cost": null }
-    ]
-  },
-  "moon": {
-    "maxLevel": 10,
-    "levels": [
-      { "level": 1,  "value": 0.1,   "cost": 30 },
-      { "level": 2,  "value": 0.15,  "cost": 45 },
-      { "level": 3,  "value": 0.23,  "cost": 68 },
-      { "level": 4,  "value": 0.35,  "cost": 102 },
-      { "level": 5,  "value": 0.53,  "cost": 153 },
-      { "level": 6,  "value": 0.8,   "cost": 230 },
-      { "level": 7,  "value": 1.2,   "cost": 345 },
-      { "level": 8,  "value": 1.8,   "cost": 520 },
-      { "level": 9,  "value": 2.7,   "cost": 780 },
-      { "level": 10, "value": 4,     "cost": null }
-    ]
-  },
-  "pomodoro": {
-    "maxLevel": 10,
-    "levels": [
-      { "level": 1,  "value": 0.5,   "cost": 40 },
-      { "level": 2,  "value": 0.8,   "cost": 60 },
-      { "level": 3,  "value": 1.2,   "cost": 90 },
-      { "level": 4,  "value": 1.8,   "cost": 135 },
-      { "level": 5,  "value": 2.7,   "cost": 200 },
-      { "level": 6,  "value": 4,     "cost": 300 },
-      { "level": 7,  "value": 6,     "cost": 450 },
-      { "level": 8,  "value": 9,     "cost": 675 },
-      { "level": 9,  "value": 13.5,  "cost": 1010 },
-      { "level": 10, "value": 20,    "cost": null }
-    ]
+  "widgets": {
+    "click": {
+      "name": "Click Widget",
+      "unlockPrice": 0,
+      "isUnlockedByDefault": true,
+      "description": "Widgets per Click",
+      "upgrades": {
+        "baseValue": 1,
+        "baseCost": 10,
+        "valueMultiplier": 1.5,
+        "costMultiplier": 1.15
+      }
+    },
+    "clock": {
+      "name": "Clock Widget",
+      "unlockPrice": 10,
+      "isUnlockedByDefault": false,
+      "description": "Widgets per Second",
+      "upgrades": {
+        "baseValue": 1,
+        "baseCost": 20,
+        "valueMultiplier": 1.5,
+        "costMultiplier": 1.15
+      }
+    },
+    "moon": {
+      "name": "Moon Phase Widget",
+      "unlockPrice": 1000,
+      "isUnlockedByDefault": false,
+      "description": "Widgets per 0.1 Second",
+      "upgrades": {
+        "baseValue": 0.1,
+        "baseCost": 30,
+        "valueMultiplier": 1.5,
+        "costMultiplier": 1.15
+      }
+    },
+    "pomodoro": {
+      "name": "Pomodoro Widget",
+      "unlockPrice": 100000,
+      "isUnlockedByDefault": false,
+      "description": "Widgets per Second (Focus)",
+      "upgrades": {
+        "baseValue": 0.5,
+        "baseCost": 40,
+        "valueMultiplier": 1.5,
+        "costMultiplier": 1.15
+      }
+    }
   }
 }
 
