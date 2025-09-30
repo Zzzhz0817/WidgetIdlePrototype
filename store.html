@@ -131,27 +131,34 @@
         const upgradeMoonButton = document.getElementById('upgrade-moon');
         const upgradePomodoroButton = document.getElementById('upgrade-pomodoro'); // 番茄钟按钮
 
+        function setCostAndDisable(button, costSpanId, state) {
+            const costSpan = document.getElementById(costSpanId);
+            if (state.nextCost == null || state.level >= state.maxLevel) {
+                costSpan.innerText = 'MAX';
+                button.disabled = true;
+            } else {
+                costSpan.innerText = state.nextCost;
+                button.disabled = currentWidgets < state.nextCost;
+            }
+        }
+
         function updateStoreUI() {
             document.getElementById('click-level').innerText = upgradeStates.click.level;
             document.getElementById('click-value').innerText = upgradeStates.click.value;
-            document.getElementById('click-cost').innerText = upgradeStates.click.cost;
-            upgradeClickButton.disabled = currentWidgets < upgradeStates.click.cost;
+            setCostAndDisable(upgradeClickButton, 'click-cost', upgradeStates.click);
 
             document.getElementById('clock-level').innerText = upgradeStates.clock.level;
             document.getElementById('clock-value').innerText = upgradeStates.clock.value;
-            document.getElementById('clock-cost').innerText = upgradeStates.clock.cost;
-            upgradeClockButton.disabled = currentWidgets < upgradeStates.clock.cost;
+            setCostAndDisable(upgradeClockButton, 'clock-cost', upgradeStates.clock);
 
             document.getElementById('moon-level').innerText = upgradeStates.moon.level;
             document.getElementById('moon-value').innerText = upgradeStates.moon.value;
-            document.getElementById('moon-cost').innerText = upgradeStates.moon.cost;
-            upgradeMoonButton.disabled = currentWidgets < upgradeStates.moon.cost;
+            setCostAndDisable(upgradeMoonButton, 'moon-cost', upgradeStates.moon);
 
             // 更新番茄钟升级信息
             document.getElementById('pomodoro-level').innerText = upgradeStates.pomodoro.level;
             document.getElementById('pomodoro-value').innerText = upgradeStates.pomodoro.value;
-            document.getElementById('pomodoro-cost').innerText = upgradeStates.pomodoro.cost;
-            upgradePomodoroButton.disabled = currentWidgets < upgradeStates.pomodoro.cost;
+            setCostAndDisable(upgradePomodoroButton, 'pomodoro-cost', upgradeStates.pomodoro);
         }
 
         // 请求初始升级状态和 Widgets 数量

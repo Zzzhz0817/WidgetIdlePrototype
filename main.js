@@ -1,17 +1,49 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+
+// 读取数值配置表
+const balancePath = path.join(__dirname, 'balance.json');
+let balanceConfig = null;
+try {
+  const raw = fs.readFileSync(balancePath, 'utf-8');
+  balanceConfig = JSON.parse(raw);
+} catch (err) {
+  console.error('Failed to read balance.json:', err);
+  balanceConfig = {
+    click: { maxLevel: 1, levels: [{ level: 1, value: 1, cost: null }] },
+    clock: { maxLevel: 1, levels: [{ level: 1, value: 1, cost: null }] },
+    moon: { maxLevel: 1, levels: [{ level: 1, value: 0.1, cost: null }] },
+    pomodoro: { maxLevel: 1, levels: [{ level: 1, value: 0.5, cost: null }] }
+  };
+}
 
 let counterWindow = null;
 let storeWindow = null;
 let currentWidgets = 0; // 全局 Widgets 计数
 
-// 升级状态
-let upgradeStates = {
-  click: { level: 1, value: 1, cost: 10, multiplier: 1.5 },
-  clock: { level: 1, value: 1, cost: 20, multiplier: 1.5 },
-  moon: { level: 1, value: 0.1, cost: 30, multiplier: 1.5 },
-  pomodoro: { level: 1, value: 0.5, cost: 40, multiplier: 1.5 } // 番茄钟产出值
-};
+// 根据 balanceConfig 构造初始升级状态
+function buildInitialUpgradeStates() {
+  const result = {};
+  for (const key of Object.keys(balanceConfig)) {
+    const cfg = balanceConfig[key];
+    const levelEntry = cfg.levels.find(l => l.level === 1) || cfg.levels[0];
+    const nextLevelEntry = cfg.levels.find(l => l.level === 2) || cfg.levels[1];
+    result[key] = {
+      level: 1,
+      value: levelEntry ? levelEntry.value : 0,
+      nextCost: levelEntry ? levelEntry.cost : null,
+      maxLevel: cfg.maxLevel || (cfg.levels ? cfg.levels.length : 1)
+    };
+    // 若 level 1 的 cost 表示购买到 2 级的费用；若为空则视为满级无法升级
+    if (typeof result[key].nextCost === 'undefined') {
+      result[key].nextCost = nextLevelEntry ? nextLevelEntry.cost : null;
+    }
+  }
+  return result;
+}
+
+let upgradeStates = buildInitialUpgradeStates();
 
 let pomodoroWindow = null;
 
@@ -149,15 +181,26 @@ ipcMain.on('get-upgrade-status', (event) => {
 
 // IPC 处理程序，用于处理商店购买升级请求
 ipcMain.on('buy-upgrade', (event, type) => {
-  if (!counterWindow || !upgradeStates[type]) return;
+  if (!upgradeStates[type]) return;
 
   const upgrade = upgradeStates[type];
 
-  if (currentWidgets >= upgrade.cost) {
-    currentWidgets -= upgrade.cost; // 扣除 Widgets
-    upgrade.level++;
-    upgrade.value = parseFloat((upgrade.value * upgrade.multiplier).toFixed(2));
-    upgrade.cost = Math.ceil(upgrade.cost * upgrade.multiplier);
+  // 已满级或无下一级费用
+  if (upgrade.level >= upgrade.maxLevel || upgrade.nextCost == null) {
+    return;
+  }
+
+  if (currentWidgets >= upgrade.nextCost) {
+    currentWidgets -= upgrade.nextCost; // 扣除 Widgets
+
+    // 进入下一级
+    const cfg = balanceConfig[type];
+    const nextLevel = upgrade.level + 1;
+    const nextEntry = cfg.levels.find(l => l.level === nextLevel);
+    upgrade.level = nextLevel;
+    upgrade.value = nextEntry ? nextEntry.value : upgrade.value;
+    const afterNextEntry = cfg.levels.find(l => l.level === nextLevel + 1);
+    upgrade.nextCost = afterNextEntry ? afterNextEntry.cost : null;
 
     // 通知商店页面更新显示和总 Widgets 数量
     if (storeWindow) {
@@ -172,9 +215,8 @@ ipcMain.on('buy-upgrade', (event, type) => {
 
     // 广播升级后的产出值给所有窗口，确保它们更新自己的产出率
     BrowserWindow.getAllWindows().forEach(win => {
-        win.webContents.send('update-upgrade-values', upgradeStates);
+      win.webContents.send('update-upgrade-values', upgradeStates);
     });
-
   } else {
     // 通知商店 Widgets 不足
     if (storeWindow) {
@@ -190,12 +232,12 @@ ipcMain.handle('get-initial-click-value', () => {
 
 // IPC 处理程序，用于获取初始时钟产出值
 ipcMain.handle('get-initial-clock-value', () => {
-    return upgradeStates.clock.value;
+  return upgradeStates.clock.value;
 });
 
 // IPC 处理程序，用于获取初始月相产出值
 ipcMain.handle('get-initial-moon-value', () => {
-    return upgradeStates.moon.value;
+  return upgradeStates.moon.value;
 });
 
 // IPC 处理程序，用于获取当前 Widgets 数量
@@ -205,7 +247,7 @@ ipcMain.handle('get-current-widgets', () => {
 
 // IPC 处理程序，用于获取初始番茄钟产出值
 ipcMain.handle('get-initial-pomodoro-value', () => {
-    return upgradeStates.pomodoro.value;
+  return upgradeStates.pomodoro.value;
 });
 
 // IPC 处理程序，用于番茄钟开始专注模式
