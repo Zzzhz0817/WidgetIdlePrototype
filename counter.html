@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Counter Widget</title>
+    <style>
+        body {
+            background-color: transparent;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #3f4044; /* 深色字体 */
+            text-shadow: none;
+            -webkit-app-region: drag; /* 使整个窗口可拖动 */
+            background-color: #e0e0e0; /* 背景颜色 */
+            border-radius: 20px;
+            box-shadow: 8px 8px 16px #bebebe, -8px -8px 16px #ffffff; /* 柔和的内外阴影 */
+            transition: all 0.2s ease; /* 添加过渡效果 */
+        }
+        #counter-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 10px 20px; /* 调整内边距 */
+            border-radius: 15px; /* 调整圆角 */
+            background: #e0e0e0;
+            color: #3f4044; /* 深色字体 */
+            box-shadow: inset 5px 5px 10px #bebebe, inset -5px -5px 10px #ffffff; /* 内凹阴影 */
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5), -1px -1px 2px rgba(0, 0, 0, 0.2); /* 字体柔和阴影 */
+        }
+        button {
+            font-size: 1.2em;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 15px; /* 调整圆角 */
+            background-color: #e0e0e0; /* 按钮背景 */
+            color: #3f4044; /* 按钮字体 */
+            cursor: pointer;
+            -webkit-app-region: no-drag; /* 按钮不可拖动 */
+            box-shadow: 6px 6px 12px #bebebe, -6px -6px 12px #ffffff; /* 按钮外凸阴影 */
+            transition: all 0.2s ease;
+        }
+        button:hover {
+            box-shadow: 3px 3px 6px #bebebe, -3px -3px 6px #ffffff; /* 鼠标悬停时阴影变小 */
+        }
+        button:active {
+            box-shadow: inset 3px 3px 6px #bebebe, inset -3px -3px 6px #ffffff; /* 点击时内凹阴影 */
+        }
+        .upgrade-button {
+            margin-top: 10px;
+            background-color: #e0e0e0; /* 商店按钮的颜色 */
+            color: #3f4044;
+        }
+        .store-button {
+            background-color: #e0e0e0; /* 商店按钮的颜色 */
+            color: #3f4044;
+        }
+        .store-button:hover {
+            background-color: #e0e0e0; /* 商店按钮的颜色 */
+        }
+        .store-button:active {
+            box-shadow: inset 3px 3px 6px #bebebe, inset -3px -3px 6px #ffffff; /* 点击时内凹阴影 */
+        }
+        button:disabled {
+            background-color: #e0e0e0;
+            color: #999;
+            box-shadow: 3px 3px 6px #bebebe, -3px -3px 6px #ffffff;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div id="counter-display">0 Widgets</div>
+    <button class="upgrade-button" id="increment-button">Add</button>
+    <button class="upgrade-button store-button" id="open-store-button">Store</button>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        let clickValue = 1; // 默认点击增加值
+        const counterDisplay = document.getElementById('counter-display');
+        const incrementButton = document.getElementById('increment-button');
+        const openStoreButton = document.getElementById('open-store-button');
+
+        // 从主进程获取初始点击增加值
+        ipcRenderer.invoke('get-initial-click-value').then(value => {
+            clickValue = value;
+        });
+
+        incrementButton.addEventListener('click', () => {
+            // 不再本地更新计数，而是发送请求到主进程
+            ipcRenderer.send('increment-counter', clickValue);
+        });
+
+        openStoreButton.addEventListener('click', () => {
+            ipcRenderer.send('open-store');
+        });
+
+        // 移除原有的 'update-counter' 监听器，因为所有更新都通过 'update-total-widgets'
+        // ipcRenderer.on('update-counter', (event, value) => {
+        //     // count += value;
+        //     // counterDisplay.innerText = `${count.toFixed(1)} Widgets`;
+        // });
+
+        ipcRenderer.on('update-click-value', (event, value) => {
+            clickValue = value;
+        });
+
+        ipcRenderer.on('update-total-widgets', (event, totalWidgets) => {
+            // 直接更新显示为总 Widgets 数量
+            counterDisplay.innerText = `${totalWidgets.toFixed(1)} Widgets`;
+        });
+
+        // 初始化时从主进程获取当前Widgets数量
+        ipcRenderer.invoke('get-current-widgets').then(totalWidgets => {
+            counterDisplay.innerText = `${totalWidgets.toFixed(1)} Widgets`;
+        });
+    </script>
+</body>
+</html>

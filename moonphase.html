@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Moon Phase Widget</title>
+    <style>
+        body {
+            background-color: transparent;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            -webkit-app-region: drag; /* 使整个窗口可拖动 */
+            background-color: #e0e0e0; /* Neumorphism 背景色 */
+            border-radius: 20px;
+            box-shadow: 8px 8px 16px #bebebe, -8px -8px 16px #ffffff; /* 柔和的内外阴影 */
+        }
+        canvas {
+            display: block;
+            border-radius: 50%; /* 使 canvas 自身圆形化 */
+            box-shadow: inset 5px 5px 10px #bebebe, inset -5px -5px 10px #ffffff; /* 内凹阴影 */
+            background-color: #e0e0e0; /* 匹配背景色 */
+        }
+    </style>
+</head>
+<body>
+    <canvas id="moonCanvas" width="120" height="120"></canvas>
+    <script>
+        const { ipcRenderer } = require('electron');
+        const canvas = document.getElementById('moonCanvas');
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const radius = size / 2;
+        const centerX = size / 2;
+        const centerY = size / 2;
+
+        let moonValue = 0.1; // 默认月相产出值
+
+        // 简化月相计算函数（基于简单的天文常数和日期）
+        function getMoonPhase() {
+            const date = new Date();
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const hour = date.getHours();
+            const minute = date.getMinutes();
+            const second = date.getSeconds();
+
+            // 儒略日计算（简化版，仅供参考，不追求高精度）
+            const jd = 367 * year - Math.floor((7 * (year + Math.floor((month + 9) / 12))) / 4) + Math.floor((275 * month) / 9) + day - 730515 + (hour + minute / 60 + second / 3600) / 24;
+
+            // 月相周期约29.530588天
+            const synodicMonth = 29.530588;
+            const newMoon2000 = 2451550.1;
+            const daysSinceNewMoon = jd - newMoon2000;
+            let phase = (daysSinceNewMoon % synodicMonth) / synodicMonth;
+            if (phase < 0) phase += 1; // 确保相位在0-1之间
+            return phase;
+        }
+
+        function drawMoon() {
+            const phase = getMoonPhase(); // 0 = 新月, 0.5 = 满月, 1 = 新月
+
+            ctx.clearRect(0, 0, size, size);
+
+            // 绘制整个圆形（代表月亮）
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2, false);
+            ctx.fillStyle = '#cccccc'; // 月亮底色
+            ctx.fill();
+
+            // 绘制阴影部分
+            ctx.beginPath();
+            let visibleFraction = Math.cos(phase * Math.PI * 2);
+            if (visibleFraction < 0) visibleFraction = -visibleFraction;
+
+            let lightSide = (phase > 0.5) ? '#333333' : '#ffffff'; // 光照面颜色
+            let darkSide = (phase > 0.5) ? '#ffffff' : '#333333'; // 阴影面颜色
+
+            // 计算月亮左右边缘的X坐标
+            let leftEdge = centerX - radius;
+            let rightEdge = centerX + radius;
+
+            // 计算阴影的中心X坐标
+            let shadowCenterX = centerX + (1 - 2 * phase) * radius;
+
+            // 如果是新月到上弦月 (0-0.25) 或下弦月到新月 (0.75-1)
+            if (phase >= 0 && phase <= 0.5) { // 新月 -> 满月
+                // 绘制左侧阴影
+                ctx.arc(centerX, centerY, radius, Math.PI / 2, Math.PI * 3 / 2, false); // 左半圆
+                ctx.fillStyle = darkSide;
+                ctx.fill();
+
+                // 绘制月牙亮面（如果存在）
+                if (phase > 0) {
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, radius, Math.PI / 2, Math.PI * 3 / 2, true); // 右半圆
+                    const curveCenter = centerX - Math.cos(phase * Math.PI) * radius; // 曲线中心
+                    ctx.bezierCurveTo(curveCenter, centerY - radius, curveCenter, centerY + radius, centerX, centerY + radius);
+                    ctx.closePath();
+                    ctx.fillStyle = lightSide;
+                    ctx.fill();
+                }
+            } else { // 满月 -> 新月
+                // 绘制右侧阴影
+                ctx.arc(centerX, centerY, radius, Math.PI * 3 / 2, Math.PI / 2, false); // 右半圆
+                ctx.fillStyle = darkSide;
+                ctx.fill();
+
+                // 绘制月牙亮面（如果存在）
+                if (phase < 1) {
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, radius, Math.PI * 3 / 2, Math.PI / 2, true); // 左半圆
+                    const curveCenter = centerX + Math.cos(phase * Math.PI) * radius; // 曲线中心
+                    ctx.bezierCurveTo(curveCenter, centerY + radius, curveCenter, centerY - radius, centerX, centerY - radius);
+                    ctx.closePath();
+                    ctx.fillStyle = lightSide;
+                    ctx.fill();
+                }
+            }
+
+            // 绘制月亮边缘，使其更清晰
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2, false);
+            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+
+        setInterval(drawMoon, 60000); // 每分钟更新一次月相
+        drawMoon(); // 首次加载立即显示
+
+        // 从主进程获取初始月相产出值
+        ipcRenderer.invoke('get-initial-moon-value').then(value => {
+            moonValue = value;
+            // 更新每 100 毫秒增加计数器的频率
+            clearInterval(moonInterval);
+            moonInterval = setInterval(() => {
+                ipcRenderer.send('increment-counter', moonValue);
+            }, 100);
+        });
+
+        let moonInterval = setInterval(() => {
+            ipcRenderer.send('increment-counter', moonValue);
+        }, 100);
+
+        ipcRenderer.on('update-upgrade-values', (event, upgradeStates) => {
+            moonValue = upgradeStates.moon.value;
+            clearInterval(moonInterval);
+            moonInterval = setInterval(() => {
+                ipcRenderer.send('increment-counter', moonValue);
+            }, 100);
+        });
+    </script>
+</body>
+</html>

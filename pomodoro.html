@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Pomodoro Widget</title>
+    <style>
+        body {
+            background-color: transparent;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #3f4044;
+            text-shadow: none;
+            -webkit-app-region: drag;
+            background-color: #e0e0e0;
+            border-radius: 20px;
+            box-shadow: 8px 8px 16px #bebebe, -8px -8px 16px #ffffff;
+            transition: all 0.2s ease;
+        }
+        #pomodoro-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background-color: #e0e0e0; /* 背景 */
+            box-shadow: inset 5px 5px 10px #bebebe, inset -5px -5px 10px #ffffff; /* 内凹阴影 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        #timer-display {
+            position: absolute;
+            font-size: 2em;
+            font-weight: bold;
+            color: #e74c3c; /* 红色字体 */
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5), -1px -1px 2px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+        #pomodoro-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 50%;
+            background-color: #e74c3c; /* 红色表盘 */
+        }
+        button {
+            font-size: 1.2em;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 15px;
+            background-color: #e0e0e0;
+            color: #3f4044;
+            cursor: pointer;
+            -webkit-app-region: no-drag;
+            box-shadow: 6px 6px 12px #bebebe, -6px -6px 12px #ffffff;
+            transition: all 0.2s ease;
+        }
+        button:hover {
+            box-shadow: 3px 3px 6px #bebebe, -3px -3px 6px #ffffff;
+        }
+        button:active {
+            box-shadow: inset 3px 3px 6px #bebebe, inset -3px -3px 6px #ffffff;
+        }
+        button:disabled {
+            background-color: #e0e0e0;
+            color: #999;
+            box-shadow: 3px 3px 6px #bebebe, -3px -3px 6px #ffffff;
+            cursor: not-allowed;
+        }
+        .focus-button {
+            background-color: #e74c3c; /* 红色按钮 */
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        .reward-button {
+            background-color: #f1c40f; /* 黄色按钮 */
+            color: #333;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div id="pomodoro-container">
+        <canvas id="pomodoro-canvas" width="150" height="150"></canvas>
+        <div id="timer-display">30:00</div>
+    </div>
+    <button id="pomodoro-button" class="focus-button">Focus</button>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        const pomodoroButton = document.getElementById('pomodoro-button');
+        const timerDisplay = document.getElementById('timer-display');
+        const canvas = document.getElementById('pomodoro-canvas');
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const centerX = size / 2;
+        const centerY = size / 2;
+        const radius = size / 2;
+
+        const focusDuration = 30 * 60; // 30 minutes in seconds
+        let remainingTime = focusDuration;
+        let timerInterval = null;
+        let isFocusing = false;
+        let pomodoroRewardValue = 0; // 存储当前番茄钟的产出值
+        let currentPomodoroReward = 0; // 存储当前番茄钟完成时的奖励
+
+        // 从主进程获取初始番茄钟产出值
+        ipcRenderer.invoke('get-initial-pomodoro-value').then(value => {
+            pomodoroRewardValue = value;
+        });
+
+        ipcRenderer.on('update-upgrade-values', (event, upgradeStates) => {
+            pomodoroRewardValue = upgradeStates.pomodoro.value;
+        });
+
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function drawArc() {
+            ctx.clearRect(0, 0, size, size);
+            
+            // 绘制红色底盘 (现在由 CSS 背景色处理)
+            // ctx.beginPath();
+            // ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            // ctx.fillStyle = '#e74c3c';
+            // ctx.fill();
+
+            if (isFocusing) {
+                const progress = (focusDuration - remainingTime) / focusDuration;
+                const endAngle = Math.PI * 2 * progress - Math.PI / 2; // 从正上方开始顺时针
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, -Math.PI / 2, endAngle, false); // 白色扇形
+                ctx.closePath();
+                ctx.fillStyle = 'white';
+                ctx.fill();
+            }
+        }
+
+        function resetPomodoro() {
+            clearInterval(timerInterval);
+            remainingTime = focusDuration;
+            isFocusing = false;
+            timerDisplay.innerText = formatTime(remainingTime);
+            pomodoroButton.innerText = 'Focus';
+            pomodoroButton.classList.remove('reward-button', 'disabled');
+            pomodoroButton.classList.add('focus-button');
+            pomodoroButton.disabled = false;
+            drawArc();
+            currentPomodoroReward = 0; // 重置奖励值
+        }
+
+        pomodoroButton.addEventListener('click', () => {
+            if (!isFocusing) {
+                isFocusing = true;
+                pomodoroButton.disabled = true;
+                pomodoroButton.classList.remove('focus-button');
+                pomodoroButton.classList.add('disabled');
+                timerInterval = setInterval(() => {
+                    remainingTime--;
+                    timerDisplay.innerText = formatTime(remainingTime);
+                    drawArc();
+
+                    // 自动产出 Widgets
+                    ipcRenderer.send('increment-counter', pomodoroRewardValue / 10); // 每秒自动产出 (0.5 Widgets/s)
+
+                    if (remainingTime <= 0) {
+                        clearInterval(timerInterval);
+                        isFocusing = false;
+                        pomodoroButton.innerText = 'Reward';
+                        pomodoroButton.classList.remove('disabled');
+                        pomodoroButton.classList.add('reward-button');
+                        pomodoroButton.disabled = false;
+                        currentPomodoroReward = pomodoroRewardValue * (focusDuration / 60); // 30分钟的产出
+                        ipcRenderer.send('pomodoro-end-focus', currentPomodoroReward);
+                    }
+                }, 1000);
+                ipcRenderer.send('pomodoro-start-focus');
+            } else if (pomodoroButton.innerText === 'Reward') {
+                ipcRenderer.send('pomodoro-request-reward', currentPomodoroReward);
+                resetPomodoro();
+            }
+        });
+
+        resetPomodoro(); // Initialize the widget
+    </script>
+</body>
+</html>
