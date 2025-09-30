@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>CPU Monitor Widget</title>
+    <style>
+        body {
+            background-color: transparent;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #3f4044;
+            text-shadow: none;
+            -webkit-app-region: drag;
+            background-color: #e0e0e0;
+            border-radius: 20px;
+            box-shadow: 8px 8px 16px #bebebe, -8px -8px 16px #ffffff;
+            transition: all 0.2s ease;
+        }
+        #cpu-display {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+            padding: 8px 16px;
+            border-radius: 15px;
+            background: #e0e0e0;
+            color: #3f4044;
+            box-shadow: inset 5px 5px 10px #bebebe, inset -5px -5px 10px #ffffff;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5), -1px -1px 2px rgba(0, 0, 0, 0.2);
+        }
+        #multiplier-display {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 6px 12px;
+            border-radius: 12px;
+            background: #e0e0e0;
+            color: #3f4044;
+            box-shadow: inset 3px 3px 6px #bebebe, inset -3px -3px 6px #ffffff;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5), -1px -1px 2px rgba(0, 0, 0, 0.2);
+        }
+        .progress-bar {
+            width: 120px;
+            height: 20px;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            box-shadow: inset 3px 3px 6px #bebebe, inset -3px -3px 6px #ffffff;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A, #FFC107, #FF9800, #F44336);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .cpu-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="cpu-label">CPU Usage</div>
+    <div id="cpu-display">0%</div>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="cpu-label">Multiplier</div>
+    <div id="multiplier-display">1.00x</div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        let cpuValue = 0.1; // Default CPU widget value
+        let currentCpuUsage = 0;
+        let currentMultiplier = 1.0;
+        
+        const cpuDisplay = document.getElementById('cpu-display');
+        const multiplierDisplay = document.getElementById('multiplier-display');
+        const progressFill = document.getElementById('progress-fill');
+
+        // Function to calculate multiplier based on CPU usage
+        function calculateMultiplier(cpuUsage) {
+            // Every 1% CPU usage = 0.1% multiplier gain, max 1.1x (10% gain)
+            const multiplierGain = Math.min(cpuUsage * 0.001, 0.1); // Max 0.1 (10%)
+            return 1.0 + multiplierGain;
+        }
+
+        // Function to update CPU display
+        function updateCpuDisplay(cpuUsage) {
+            currentCpuUsage = cpuUsage;
+            currentMultiplier = calculateMultiplier(cpuUsage);
+            
+            cpuDisplay.innerText = `${cpuUsage.toFixed(1)}%`;
+            multiplierDisplay.innerText = `${currentMultiplier.toFixed(3)}x`;
+            progressFill.style.width = `${Math.min(cpuUsage, 100)}%`;
+            
+            // Send multiplier to main process
+            ipcRenderer.send('update-cpu-multiplier', currentMultiplier);
+        }
+
+        // Request CPU usage from main process
+        function requestCpuUsage() {
+            ipcRenderer.send('get-cpu-usage');
+        }
+
+        // Listen for CPU usage updates from main process
+        ipcRenderer.on('cpu-usage-update', (event, cpuUsage) => {
+            updateCpuDisplay(cpuUsage);
+        });
+
+        // Get initial CPU widget value from main process
+        ipcRenderer.invoke('get-initial-cpu-value').then(value => {
+            cpuValue = value;
+            // Start generating widgets based on CPU multiplier
+            clearInterval(cpuInterval);
+            cpuInterval = setInterval(() => {
+                const multiplier = currentMultiplier;
+                ipcRenderer.send('increment-counter', cpuValue * multiplier);
+            }, 1000);
+        });
+
+        let cpuInterval = setInterval(() => {
+            const multiplier = currentMultiplier;
+            ipcRenderer.send('increment-counter', cpuValue * multiplier);
+        }, 1000);
+
+        // Listen for upgrade updates
+        ipcRenderer.on('update-upgrade-values', (event, upgradeStates) => {
+            cpuValue = upgradeStates.cpu.value;
+            clearInterval(cpuInterval);
+            cpuInterval = setInterval(() => {
+                const multiplier = currentMultiplier;
+                ipcRenderer.send('increment-counter', cpuValue * multiplier);
+            }, 1000);
+        });
+
+        // Request CPU usage every 2 seconds
+        setInterval(requestCpuUsage, 2000);
+        requestCpuUsage(); // Initial request
+    </script>
+</body>
+</html>

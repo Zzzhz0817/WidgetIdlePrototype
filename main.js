@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
+const os = require('os');
 
 let counterWindow = null;
 let storeWindow = null;
@@ -10,10 +11,16 @@ let upgradeStates = {
   click: { level: 1, value: 1, cost: 10, multiplier: 1.5 },
   clock: { level: 1, value: 1, cost: 20, multiplier: 1.5 },
   moon: { level: 1, value: 0.1, cost: 30, multiplier: 1.5 },
-  pomodoro: { level: 1, value: 0.5, cost: 40, multiplier: 1.5 } // 番茄钟产出值
+  pomodoro: { level: 1, value: 0.5, cost: 40, multiplier: 1.5 }, // 番茄钟产出值
+  cpu: { level: 1, value: 0.2, cost: 50, multiplier: 1.5 } // CPU监控产出值
 };
 
 let pomodoroWindow = null;
+let cpuWindow = null;
+
+// CPU monitoring variables
+let cpuMultiplier = 1.0;
+let cpuUsageHistory = [];
 
 function createClockWindow () {
   const mainWindow = new BrowserWindow({
@@ -124,6 +131,77 @@ function createPomodoroWindow() {
   });
 }
 
+function createCpuWindow() {
+  cpuWindow = new BrowserWindow({
+    width: 180, // CPU监控窗口的宽度
+    height: 200, // CPU监控窗口的高度
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    x: 1250, // 初始位置，避免重叠
+    y: 100,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: true,
+      contextIsolation: false,
+    }
+  });
+
+  cpuWindow.loadFile('cpu.html');
+
+  cpuWindow.on('closed', () => {
+    cpuWindow = null;
+  });
+}
+
+// CPU monitoring variables
+let previousCpuTimes = null;
+
+// CPU monitoring function
+function getCpuUsage() {
+  const cpus = os.cpus();
+  
+  if (!previousCpuTimes) {
+    // First call - store initial values
+    previousCpuTimes = cpus.map(cpu => ({
+      idle: cpu.times.idle,
+      total: Object.values(cpu.times).reduce((sum, time) => sum + time, 0)
+    }));
+    return 0; // Return 0 on first call
+  }
+  
+  let totalIdle = 0;
+  let totalTick = 0;
+  
+  cpus.forEach((cpu, index) => {
+    const currentTotal = Object.values(cpu.times).reduce((sum, time) => sum + time, 0);
+    const currentIdle = cpu.times.idle;
+    
+    const prevTotal = previousCpuTimes[index].total;
+    const prevIdle = previousCpuTimes[index].idle;
+    
+    totalIdle += currentIdle - prevIdle;
+    totalTick += currentTotal - prevTotal;
+    
+    // Update previous values
+    previousCpuTimes[index] = {
+      idle: currentIdle,
+      total: currentTotal
+    };
+  });
+  
+  const usage = totalTick > 0 ? 100 - Math.round(100 * totalIdle / totalTick) : 0;
+  
+  return Math.max(0, Math.min(100, usage)); // Ensure 0-100 range
+}
+
+// Function to calculate CPU multiplier
+function calculateCpuMultiplier(cpuUsage) {
+  // Every 1% CPU usage = 0.1% multiplier gain, max 1.1x (10% gain)
+  const multiplierGain = Math.min(cpuUsage * 0.001, 0.1); // Max 0.1 (10%)
+  return 1.0 + multiplierGain;
+}
+
 // IPC 处理程序，接收来自渲染进程的计数增加请求
 ipcMain.on('increment-counter', (event, value) => {
   currentWidgets += value;
@@ -208,6 +286,26 @@ ipcMain.handle('get-initial-pomodoro-value', () => {
     return upgradeStates.pomodoro.value;
 });
 
+// IPC 处理程序，用于获取初始CPU产出值
+ipcMain.handle('get-initial-cpu-value', () => {
+    return upgradeStates.cpu.value;
+});
+
+// IPC 处理程序，用于获取CPU使用率
+ipcMain.on('get-cpu-usage', () => {
+    const cpuUsage = getCpuUsage();
+    cpuMultiplier = calculateCpuMultiplier(cpuUsage);
+    
+    if (cpuWindow) {
+        cpuWindow.webContents.send('cpu-usage-update', cpuUsage);
+    }
+});
+
+// IPC 处理程序，用于更新CPU倍数
+ipcMain.on('update-cpu-multiplier', (event, multiplier) => {
+    cpuMultiplier = multiplier;
+});
+
 // IPC 处理程序，用于番茄钟开始专注模式
 ipcMain.on('pomodoro-start-focus', (event, rewardValue) => {
     // 这里可以处理一些主进程的逻辑，例如记录专注时长
@@ -245,7 +343,13 @@ app.whenReady().then(() => {
   createCounterWindow();
   createMoonPhaseWindow();
   createPomodoroWindow(); // 创建番茄钟窗口
+  createCpuWindow(); // 创建CPU监控窗口
   // createStoreWindow(); // 暂时不自动打开商店，通过按钮打开
+
+  // Initialize CPU monitoring after a short delay
+  setTimeout(() => {
+    getCpuUsage(); // First call to initialize previousCpuTimes
+  }, 1000);
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) createClockWindow();

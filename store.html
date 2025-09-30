@@ -120,6 +120,17 @@
         </div>
     </div>
 
+    <div class="upgrade-section">
+        <h2>CPU Monitor Output Upgrade</h2>
+        <div class="upgrade-item">
+            <div class="upgrade-info">
+                <p>Level: <strong id="cpu-level">1</strong></p>
+                <p>Widgets per Second (CPU-based): <span id="cpu-value">0.2</span></p>
+            </div>
+            <button class="upgrade-button" id="upgrade-cpu">Upgrade (<span id="cpu-cost">50</span> Widgets)</button>
+        </div>
+    </div>
+
     <script>
         const { ipcRenderer } = require('electron');
         let currentWidgets = 0;
@@ -130,6 +141,7 @@
         const upgradeClockButton = document.getElementById('upgrade-clock');
         const upgradeMoonButton = document.getElementById('upgrade-moon');
         const upgradePomodoroButton = document.getElementById('upgrade-pomodoro'); // 番茄钟按钮
+        const upgradeCpuButton = document.getElementById('upgrade-cpu'); // CPU监控按钮
 
         function updateStoreUI() {
             document.getElementById('click-level').innerText = upgradeStates.click.level;
@@ -152,6 +164,12 @@
             document.getElementById('pomodoro-value').innerText = upgradeStates.pomodoro.value;
             document.getElementById('pomodoro-cost').innerText = upgradeStates.pomodoro.cost;
             upgradePomodoroButton.disabled = currentWidgets < upgradeStates.pomodoro.cost;
+
+            // 更新CPU监控升级信息
+            document.getElementById('cpu-level').innerText = upgradeStates.cpu.level;
+            document.getElementById('cpu-value').innerText = upgradeStates.cpu.value;
+            document.getElementById('cpu-cost').innerText = upgradeStates.cpu.cost;
+            upgradeCpuButton.disabled = currentWidgets < upgradeStates.cpu.cost;
         }
 
         // 请求初始升级状态和 Widgets 数量
@@ -188,6 +206,11 @@
         // 番茄钟升级按钮点击事件
         upgradePomodoroButton.addEventListener('click', () => {
             ipcRenderer.send('buy-upgrade', 'pomodoro');
+        });
+
+        // CPU监控升级按钮点击事件
+        upgradeCpuButton.addEventListener('click', () => {
+            ipcRenderer.send('buy-upgrade', 'cpu');
         });
     </script>
 </body>
