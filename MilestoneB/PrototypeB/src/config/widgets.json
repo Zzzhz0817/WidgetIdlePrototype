@@ -1,0 +1,335 @@
+{
+  "widgets": [
+    {
+      "id": "clock",
+      "name": "Clock Widget",
+      "description": "Displays current time",
+      "unlockOrder": 1,
+      "initialCost": 100,
+      "baseProduction": 0.5,
+      "gridSize": {
+        "width": 1,
+        "height": 1
+      },
+      "color": "#4A90E2",
+      "upgrades": {
+        "basic": {
+          "baseCost": 100,
+          "costMultiplier": 1.2
+        },
+        "special": [
+          {
+            "id": "clock_second_hand",
+            "name": "Second Hand",
+            "description": "Double this widget's production",
+            "requiredLevel": 5,
+            "cost": 1000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "clock_minute_alignment",
+            "name": "Minute Alignment",
+            "description": "Double this widget's production",
+            "requiredLevel": 10,
+            "cost": 2000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "clock_hour_alignment",
+            "name": "Hour Alignment",
+            "description": "Double this widget's production",
+            "requiredLevel": 25,
+            "cost": 4000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "clock_perfect_hour",
+            "name": "Perfect Hour",
+            "description": "Double this widget's production",
+            "requiredLevel": 50,
+            "cost": 8000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "clock_triple_convergence",
+            "name": "Triple Convergence",
+            "description": "Double this widget's production",
+            "requiredLevel": 100,
+            "cost": 16000,
+            "effect": "multiply",
+            "effectValue": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "water_reminder",
+      "name": "Water Reminder",
+      "description": "Hydration reminder system",
+      "unlockOrder": 2,
+      "initialCost": 1000,
+      "baseProduction": 3,
+      "gridSize": {
+        "width": 1,
+        "height": 1
+      },
+      "color": "#3498DB",
+      "upgrades": {
+        "basic": {
+          "baseCost": 1000,
+          "costMultiplier": 1.2
+        },
+        "special": [
+          {
+            "id": "water_drink_bonus",
+            "name": "Drink Bonus",
+            "description": "Double this widget's production",
+            "requiredLevel": 5,
+            "cost": 10000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "water_progress_tracker",
+            "name": "Progress Tracker",
+            "description": "Double this widget's production",
+            "requiredLevel": 10,
+            "cost": 20000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "water_flexible_hydration",
+            "name": "Flexible Hydration",
+            "description": "Double this widget's production",
+            "requiredLevel": 25,
+            "cost": 40000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "water_daily_goal_reward",
+            "name": "Daily Goal Reward",
+            "description": "Double this widget's production",
+            "requiredLevel": 50,
+            "cost": 80000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "water_peak_hydration",
+            "name": "Peak Hydration",
+            "description": "Double this widget's production",
+            "requiredLevel": 100,
+            "cost": 160000,
+            "effect": "multiply",
+            "effectValue": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "pomodoro",
+      "name": "Pomodoro Timer",
+      "description": "Focus timer for productivity",
+      "unlockOrder": 3,
+      "initialCost": 10000,
+      "baseProduction": 20,
+      "gridSize": {
+        "width": 2,
+        "height": 2
+      },
+      "color": "#E74C3C",
+      "upgrades": {
+        "basic": {
+          "baseCost": 10000,
+          "costMultiplier": 1.2
+        },
+        "special": [
+          {
+            "id": "pomodoro_total_focus",
+            "name": "Total Focus",
+            "description": "Double this widget's production",
+            "requiredLevel": 5,
+            "cost": 100000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "pomodoro_extended_flow_1",
+            "name": "Extended Flow I",
+            "description": "Double this widget's production",
+            "requiredLevel": 10,
+            "cost": 200000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "pomodoro_extended_flow_2",
+            "name": "Extended Flow II",
+            "description": "Double this widget's production",
+            "requiredLevel": 25,
+            "cost": 400000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "pomodoro_momentum_builder",
+            "name": "Momentum Builder",
+            "description": "Double this widget's production",
+            "requiredLevel": 50,
+            "cost": 800000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "pomodoro_peak_performance",
+            "name": "Peak Performance",
+            "description": "Double this widget's production",
+            "requiredLevel": 100,
+            "cost": 1600000,
+            "effect": "multiply",
+            "effectValue": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "dino",
+      "name": "Dino Runner",
+      "description": "Mini-game integration",
+      "unlockOrder": 4,
+      "initialCost": 120000,
+      "baseProduction": 120,
+      "gridSize": {
+        "width": 1,
+        "height": 3
+      },
+      "color": "#27AE60",
+      "upgrades": {
+        "basic": {
+          "baseCost": 120000,
+          "costMultiplier": 1.2
+        },
+        "special": [
+          {
+            "id": "dino_high_score_scaling",
+            "name": "High Score Scaling",
+            "description": "Double this widget's production",
+            "requiredLevel": 5,
+            "cost": 1200000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "dino_coin_collector",
+            "name": "Coin Collector",
+            "description": "Double this widget's production",
+            "requiredLevel": 10,
+            "cost": 2400000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "dino_second_chance",
+            "name": "Second Chance",
+            "description": "Double this widget's production",
+            "requiredLevel": 25,
+            "cost": 4800000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "dino_extra_life",
+            "name": "Extra Life",
+            "description": "Double this widget's production",
+            "requiredLevel": 50,
+            "cost": 9600000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "dino_nine_lives",
+            "name": "Nine Lives",
+            "description": "Double this widget's production",
+            "requiredLevel": 100,
+            "cost": 19200000,
+            "effect": "multiply",
+            "effectValue": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "battery",
+      "name": "Battery Monitor",
+      "description": "Displays battery level and charging status",
+      "unlockOrder": 5,
+      "initialCost": 1500000,
+      "baseProduction": 700,
+      "gridSize": {
+        "width": 1,
+        "height": 1
+      },
+      "color": "#F39C12",
+      "upgrades": {
+        "basic": {
+          "baseCost": 1500000,
+          "costMultiplier": 1.2
+        },
+        "special": [
+          {
+            "id": "battery_healthy_range",
+            "name": "Healthy Range",
+            "description": "Double this widget's production",
+            "requiredLevel": 5,
+            "cost": 15000000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "battery_smart_charging",
+            "name": "Smart Charging",
+            "description": "Double this widget's production",
+            "requiredLevel": 10,
+            "cost": 30000000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "battery_power_efficiency",
+            "name": "Power Efficiency",
+            "description": "Double this widget's production",
+            "requiredLevel": 25,
+            "cost": 60000000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "battery_longevity",
+            "name": "Battery Longevity",
+            "description": "Double this widget's production",
+            "requiredLevel": 50,
+            "cost": 120000000,
+            "effect": "multiply",
+            "effectValue": 2
+          },
+          {
+            "id": "battery_energy_mastery",
+            "name": "Energy Mastery",
+            "description": "Double this widget's production",
+            "requiredLevel": 100,
+            "cost": 240000000,
+            "effect": "multiply",
+            "effectValue": 2
+          }
+        ]
+      }
+    }
+  ]
+}
+

@@ -1,0 +1,31 @@
+.top-button {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.top-button.active {
+  box-shadow: var(--shadow-pressed);
+}
+
+/* 只有在非 no-animations 模式下才应用动画 */
+.top-button {
+  transition: none;
+}
+
+:not(.no-animations) .top-button {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+:not(.no-animations) .top-button:hover {
+  transform: translateY(-2px);
+}
+
+:not(.no-animations) .top-button:active {
+  transform: translateY(0);
+}
+

@@ -1,0 +1,52 @@
+.click-button {
+  min-width: 180px;
+  height: 60px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.button-icon {
+  font-size: 32px;
+}
+
+/* 动画效果 */
+.click-button.animated {
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.click-button.animated:hover {
+  transform: translateY(-1px);
+}
+
+.click-button.animated:active {
+  transform: translateY(0);
+}
+
+/* 飘字效果容器 */
+.floating-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--widget-red);
+  pointer-events: none;
+  z-index: 10;
+  animation: float-up 0.8s ease-out forwards;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -150%);
+  }
+}
+

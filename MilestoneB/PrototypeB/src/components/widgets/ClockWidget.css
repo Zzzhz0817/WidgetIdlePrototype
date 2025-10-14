@@ -1,0 +1,76 @@
+.clock-widget {
+  width: 100%;
+  height: 0;
+  padding-bottom: 100%; /* 1:1 aspect ratio */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.clock-face {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  background: var(--bg-color);
+  box-shadow: var(--shadow-pressed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-center {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-color);
+  z-index: 3;
+}
+
+.clock-hand {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  transform-origin: bottom center;
+  border-radius: 2px;
+}
+
+.hour-hand {
+  width: 4px;
+  height: 25%;
+  margin-left: -2px;
+  z-index: 2;
+}
+
+.minute-hand {
+  width: 3px;
+  height: 35%;
+  margin-left: -1.5px;
+  z-index: 2;
+}
+
+.widget-info {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-light);
+}
+
+.widget-name {
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 2px;
+}
+
+.widget-level {
+  font-size: 10px;
+}
+

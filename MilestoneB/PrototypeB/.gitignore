@@ -1,0 +1,48 @@
+# 依赖
+node_modules/
+.pnp
+.pnp.js
+
+# 生产构建
+dist/
+release/
+build/
+out/
+
+# 测试
+coverage/
+*.log
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# Electron
+*.log
+*.pid
+*.seed
+
+# TypeScript
+*.tsbuildinfo
+
+# 环境变量
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# 存档和设置
+save_data.json
+settings.json
+
+# Electron builder
+dist_electron/
+

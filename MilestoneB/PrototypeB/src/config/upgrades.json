@@ -1,0 +1,121 @@
+{
+  "clickButton": {
+    "basic": {
+      "name": "Click Power",
+      "description": "Increase widgets gained per click",
+      "baseCost": 100,
+      "costMultiplier": 1.5,
+      "valuePerLevel": 1
+    },
+    "special": [
+      {
+        "id": "click_aftershock",
+        "name": "Aftershock",
+        "description": "Each click triggers 3 automatic clicks over 3 seconds (total 4 clicks per manual click)",
+        "requiredLevel": 5,
+        "cost": 25000,
+        "effect": "auto_clicks",
+        "effectValue": 3
+      },
+      {
+        "id": "click_enhanced_aftershock",
+        "name": "Enhanced Aftershock",
+        "description": "Aftershock now triggers 5 automatic clicks over 5 seconds (total 6 clicks per manual click)",
+        "requiredLevel": 10,
+        "cost": 100000,
+        "effect": "enhanced_auto_clicks",
+        "effectValue": 5
+      },
+      {
+        "id": "click_expanded_zone",
+        "name": "Expanded Click Zone",
+        "description": "Clicking anywhere in the game UI counts as clicking the button",
+        "requiredLevel": 25,
+        "cost": 500000,
+        "effect": "expanded_zone"
+      },
+      {
+        "id": "click_rapid_fire",
+        "name": "Rapid Fire",
+        "description": "Aftershock clicks happen twice as fast (5 auto-clicks over 2.5 seconds)",
+        "requiredLevel": 50,
+        "cost": 2500000,
+        "effect": "rapid_fire"
+      },
+      {
+        "id": "click_global_clicking",
+        "name": "Global Clicking",
+        "description": "Clicking anywhere on screen counts as clicking (not just UI); aftershock enhanced further",
+        "requiredLevel": 100,
+        "cost": 15000000,
+        "effect": "global_clicking"
+      }
+    ]
+  },
+  "global": [
+    {
+      "id": "global_grid_expand_1",
+      "name": "Grid Expansion I",
+      "description": "Add 1 row to grid (4 cells)",
+      "unlockCondition": "ownedWidgets >= 2",
+      "cost": 5000,
+      "effect": "expandGrid",
+      "value": 1
+    },
+    {
+      "id": "global_grid_expand_2",
+      "name": "Grid Expansion II",
+      "description": "Add 1 row to grid (4 cells)",
+      "unlockCondition": "ownedWidgets >= 4",
+      "cost": 100000,
+      "effect": "expandGrid",
+      "value": 1
+    },
+    {
+      "id": "global_grid_expand_3",
+      "name": "Grid Expansion III",
+      "description": "Add 1 row to grid (4 cells)",
+      "unlockCondition": "ownedWidgets >= 6",
+      "cost": 5000000,
+      "effect": "expandGrid",
+      "value": 1
+    },
+    {
+      "id": "global_widget_synergy_1",
+      "name": "Widget Synergy I",
+      "description": "All widgets gain +10% production per widget owned",
+      "unlockCondition": "ownedWidgets >= 5",
+      "cost": 1000000,
+      "effect": "widgetSynergy",
+      "value": 0.1
+    },
+    {
+      "id": "global_widget_synergy_2",
+      "name": "Widget Synergy II",
+      "description": "All widgets gain +15% production per widget owned",
+      "unlockCondition": "ownedWidgets >= 8",
+      "cost": 100000000,
+      "effect": "widgetSynergy",
+      "value": 0.15
+    },
+    {
+      "id": "global_efficiency_1",
+      "name": "Global Efficiency I",
+      "description": "All widgets +25% production",
+      "unlockCondition": "widgetsPerSecond >= 1000",
+      "cost": 500000,
+      "effect": "globalEfficiency",
+      "value": 0.25
+    },
+    {
+      "id": "global_efficiency_2",
+      "name": "Global Efficiency II",
+      "description": "All widgets +50% production",
+      "unlockCondition": "widgetsPerSecond >= 100000",
+      "cost": 50000000,
+      "effect": "globalEfficiency",
+      "value": 0.5
+    }
+  ]
+}
+
